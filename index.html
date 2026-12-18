@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmanDigital — Cek Pesan Penipuan (Prototipe DigPay)</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#0b1220;color:#e8eef7}
+h1{font-size:22px} .sub{color:#9fb3cc;font-size:14px}
+textarea{width:100%;height:130px;border-radius:12px;border:1px solid #2a3a55;background:#111c30;color:#fff;padding:12px;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#f5b301;color:#111;font-size:17px;font-weight:700}
+#hasil{margin-top:16px;padding:14px;border-radius:12px;background:#111c30;display:none}
+#skor{font-size:34px;font-weight:800} li{margin:6px 0}
+.contoh{font-size:13px;color:#9fb3cc;margin-top:14px} .contoh a{color:#f5b301;cursor:pointer}
+</style></head><body>
+<h1>🛡️ AmanDigital — Cek Pesan Penipuan</h1>
+<p class="sub">Prototipe modul keamanan DigPay. Tempel pesan mencurigakan (SMS/WA/tautan), kami periksa tanda bahayanya dan jelaskan alasannya dalam bahasa sederhana. Pemeriksaan berjalan di HP Anda — pesan tidak dikirim ke mana pun.</p>
+<textarea id="pesan" placeholder="Tempel pesan di sini…"></textarea>
+<button onclick="periksa()">Periksa Pesan</button>
+<div id="hasil"><div id="skor"></div><div id="level"></div><ul id="alasan"></ul></div>
+<p class="contoh">Coba contoh:
+<a onclick="isi(0)">hadiah palsu</a> ·
+<a onclick="isi(1)">akun diblokir</a> ·
+<a onclick="isi(2)">pesan aman</a></p>
+<script>
+const CONTOH=[
+"Selamat! Anda memenangkan hadiah Rp50 juta. Transfer biaya admin dulu dan klik link bit.ly/hadiah-cepat",
+"Akun DANA Anda akan diblokir hari ini juga. Verifikasi data akun lewat https://dana-verifikasi-akun.xyz",
+"Halo, pengingat: sesi poin DigPay Anda selesai, silakan klaim di aplikasi resmi."];
+function isi(i){document.getElementById('pesan').value=CONTOH[i];periksa();}
+const ATURAN=[
+[/(otp|kode verifikasi|pin|password).{0,40}(kirim|sebutkan|berikan|bagikan|masukkan)/,40,"Meminta kode OTP/PIN/password — pihak resmi tidak pernah meminta ini."],
+[/(kirim|sebutkan|berikan).{0,30}(otp|kode verifikasi|pin)/,40,"Meminta kode OTP/PIN — jangan pernah dibagikan."],
+[/(akun|rekening|saldo).{0,40}(diblokir|terblokir|dibekukan|ditutup)/,25,"Mengancam akun diblokir untuk membuat panik."],
+[/(segera|sekarang juga|hari ini juga|batas waktu)/,12,"Tekanan waktu agar tidak sempat memeriksa."],
+[/(selamat|menang|hadiah|undian|bonus).{0,60}(rp|juta|iphone|uang tunai)/,25,"Janji hadiah besar tanpa undian resmi."],
+[/(transfer|kirim uang|bayar|deposit).{0,40}(dulu|sekarang|biaya admin|pajak hadiah)/,25,"Meminta transfer/bayar dulu — pola penipuan klasik."],
+[/(pinjaman|kredit).{0,50}(tanpa jaminan|tanpa bi checking|langsung cair|pasti disetujui)/,22,"Janji pinjaman tanpa syarat — sering pinjol ilegal."],
+[/(investasi|trading|profit).{0,50}(pasti|dijamin|tanpa risiko|per hari|lipat)/,25,"Janji keuntungan pasti — tidak ada investasi seperti itu."],
+[/(klik|buka).{0,25}(link|tautan|di sini)/,12,"Mengarahkan klik tautan tak dikenal."],
+[/(verifikasi|konfirmasi|perbarui).{0,30}(data|akun|rekening).{0,40}(link|tautan|klik)/,22,"Verifikasi data lewat tautan — modus phishing."],
+[/\.apk\b/,30,"Ada file .APK — jangan instal dari kiriman chat."]];
+const RESMI=["bca.co.id","bri.co.id","mandiri.co.id","bni.co.id","dana.id","ovo.id","gopay.co.id","shopee.co.id","tokopedia.com","go.id","digpay.netlify.app"];
+const PENDEK=["bit.ly","tinyurl.com","t.co","s.id","cutt.ly","rb.gy"];
+const MEREK=["bca","bri","mandiri","bni","dana","ovo","gopay","shopee","tokopedia","digpay"];
+function periksa(){
+ let t=document.getElementById('pesan').value.toLowerCase();
+ t=t.replace(/(jangan|tidak boleh)\s+(pernah\s+)?(berikan|bagikan|sebutkan|kirimkan)/g,"peringatan_resmi");
+ let skor=0,alasan=[];
+ for(const[p,b,m]of ATURAN)if(p.test(t)){skor+=b;alasan.push(m);}
+ const urls=t.match(/https?:\/\/[^\s]+|www\.[^\s]+|\b(?:bit\.ly|tinyurl\.com|t\.co|s\.id|cutt\.ly|rb\.gy)\/[^\s]+/g)||[];
+ for(const u of urls){
+  let host=u.replace(/^https?:\/\//,"").split("/")[0];
+  if(PENDEK.includes(host)){skor+=18;alasan.push("Tautan disingkat ("+host+") — tujuan asli disembunyikan.");}
+  const resmi=RESMI.some(d=>host===d||host.endsWith("."+d));
+  if(!resmi)for(const merek of MEREK)if(host.replace(/-/g,"").includes(merek)){skor+=28;alasan.push("Nama '"+merek+"' di domain tidak resmi ("+host+") — tiruan situs resmi.");break;}
+ }
+ skor=Math.min(skor,100);
+ const level=skor>=50?"BAHAYA — sangat mirip penipuan. Jangan klik, jangan transfer.":
+  skor>=25?"WASPADA — ada tanda bahaya. Periksa lewat kanal resmi dulu.":
+  skor>0?"HATI-HATI — sedikit tanda mencurigakan.":"Tidak ditemukan tanda bahaya yang dikenal. Tetap waspada, alat ini tidak sempurna.";
+ const h=document.getElementById('hasil');h.style.display='block';
+ document.getElementById('skor').textContent="Skor risiko: "+skor+"/100";
+ document.getElementById('skor').style.color=skor>=50?"#ff5c5c":skor>=25?"#f5b301":"#4ade80";
+ document.getElementById('level').textContent=level;
+ document.getElementById('alasan').innerHTML=alasan.map(a=>"<li>"+a+"</li>").join("");
+}
+</script></body></html>
