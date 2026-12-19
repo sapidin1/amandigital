@@ -1,10 +1,10 @@
 # AmanDigital
 
-Open-source scam-message checker for Indonesian communities. Paste a suspicious SMS, WhatsApp message, or link and get a risk score with plain-language reasons in Indonesian. Processing runs locally; no message leaves the device, no account, no personal-data collection.
+Open-source scam-message checker for Indonesian communities. Paste a suspicious SMS, WhatsApp message, or link and get a risk score with plain-language reasons in Indonesian or English. Processing runs locally; no message leaves the device, no account, no personal-data collection.
 
 Honest status: rule-based prototype, not machine learning. Tested on 20 synthetic examples (20/20), not yet tested with real users. It does not guarantee safety.
 
-Run: `python3 cek_penipuan.py "pesan..."`, test: `python3 uji.py`, demo: open `index.html`.
+Run: `python3 cek_penipuan.py "pesan..."`, test: `python3 uji.py`, demo: open `index.html` (Indonesian) or `en.html` (English). Both versions check Indonesian and English scam patterns locally.
 
 ---
 

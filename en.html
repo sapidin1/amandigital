@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmanDigital — Scam Message Checker (DigPay Prototype)</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#0b1220;color:#e8eef7}
+h1{font-size:22px} .sub{color:#9fb3cc;font-size:14px}
+textarea{width:100%;height:130px;border-radius:12px;border:1px solid #2a3a55;background:#111c30;color:#fff;padding:12px;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#f5b301;color:#111;font-size:17px;font-weight:700}
+#result{margin-top:16px;padding:14px;border-radius:12px;background:#111c30;display:none}
+#score{font-size:34px;font-weight:800} li{margin:6px 0}
+.examples{font-size:13px;color:#9fb3cc;margin-top:14px} .examples a{color:#f5b301;cursor:pointer}
+.lang{font-size:13px} .lang a{color:#f5b301}
+</style></head><body>
+<p class="lang"><a href="index.html">Bahasa Indonesia</a> · <strong>English</strong></p>
+<h1>🛡️ AmanDigital — Scam Message Checker</h1>
+<p class="sub">A DigPay safety-module prototype. Paste a suspicious message (SMS/WhatsApp/link) and we check it for danger signs, explained in plain language. The check runs on your phone — your message is never sent anywhere. Rule-based prototype, not machine learning; it does not guarantee safety.</p>
+<textarea id="msg" placeholder="Paste the message here…"></textarea>
+<button onclick="check()">Check Message</button>
+<div id="result"><div id="score"></div><div id="level"></div><ul id="reasons"></ul></div>
+<p class="examples">Try an example:
+<a onclick="fill(0)">fake prize</a> ·
+<a onclick="fill(1)">account blocked</a> ·
+<a onclick="fill(2)">safe message</a></p>
+<script>
+const EXAMPLES=[
+"Congratulations! You won a $5,000 prize. Transfer the admin fee first and click the link bit.ly/fast-prize",
+"Your bank account will be blocked today. Verify your account details at https://bank-verify-account.xyz",
+"Hello, reminder: your DigPay points session is complete, please claim it in the official app."];
+function fill(i){document.getElementById('msg').value=EXAMPLES[i];check();}
+const RULES=[
+[/(otp|verification code|pin|password).{0,40}(send|tell|give|share|enter)/,40,"Asks for an OTP/PIN/password — official parties never ask for this."],
+[/(send|tell|give|share).{0,30}(otp|verification code|pin|password)/,40,"Asks for an OTP/PIN — never share it."],
+[/(otp|kode verifikasi|pin|password).{0,40}(kirim|sebutkan|berikan|bagikan|masukkan)/,40,"Asks for an OTP/PIN/password — official parties never ask for this."],
+[/(account|bank account|balance).{0,40}(blocked|frozen|closed|suspended)/,25,"Threatens to block your account to create panic."],
+[/(akun|rekening|saldo).{0,40}(diblokir|terblokir|dibekukan|ditutup)/,25,"Threatens to block your account to create panic."],
+[/(urgent|immediately|right now|today only|deadline|act now)/,12,"Time pressure so you have no time to check."],
+[/(segera|sekarang juga|hari ini juga|batas waktu)/,12,"Time pressure so you have no time to check."],
+[/(congratulations|winner|won|prize|lottery|bonus).{0,60}(\$|rp|million|iphone|cash)/,25,"Promises a big prize with no official draw."],
+[/(selamat|menang|hadiah|undian|bonus).{0,60}(rp|juta|iphone|uang tunai)/,25,"Promises a big prize with no official draw."],
+[/(transfer|send money|pay|deposit).{0,40}(first|now|admin fee|prize tax|processing fee)/,25,"Asks you to transfer/pay first — a classic scam pattern."],
+[/(transfer|kirim uang|bayar|deposit).{0,40}(dulu|sekarang|biaya admin|pajak hadiah)/,25,"Asks you to transfer/pay first — a classic scam pattern."],
+[/(loan|credit).{0,50}(no collateral|no credit check|instant approval|guaranteed approval)/,22,"Promises a no-conditions loan — often an illegal lender."],
+[/(pinjaman|kredit).{0,50}(tanpa jaminan|tanpa bi checking|langsung cair|pasti disetujui)/,22,"Promises a no-conditions loan — often an illegal lender."],
+[/(investment|trading|profit).{0,50}(guaranteed|risk-free|no risk|per day|double)/,25,"Promises guaranteed profit — no such investment exists."],
+[/(investasi|trading|profit).{0,50}(pasti|dijamin|tanpa risiko|per hari|lipat)/,25,"Promises guaranteed profit — no such investment exists."],
+[/(click|open).{0,25}(link|here)/,12,"Directs you to click an unknown link."],
+[/(klik|buka).{0,25}(link|tautan|di sini)/,12,"Directs you to click an unknown link."],
+[/(verify|confirm|update).{0,30}(details|account|data).{0,40}(link|click|https?:\/\/|www\.)/,22,"Verify your details via a link — a phishing pattern."],
+[/(verifikasi|konfirmasi|perbarui).{0,30}(data|akun|rekening).{0,40}(link|tautan|klik)/,22,"Verify your details via a link — a phishing pattern."],
+[/\.apk\b/,30,"Contains an .APK file — never install from a chat message."]];
+const OFFICIAL=["bca.co.id","bri.co.id","mandiri.co.id","bni.co.id","dana.id","ovo.id","gopay.co.id","shopee.co.id","tokopedia.com","go.id","digpay.netlify.app"];
+const SHORT=["bit.ly","tinyurl.com","t.co","s.id","cutt.ly","rb.gy"];
+const BRANDS=["bca","bri","mandiri","bni","dana","ovo","gopay","shopee","tokopedia","digpay"];
+function check(){
+ let t=document.getElementById('msg').value.toLowerCase();
+ t=t.replace(/(never|do not|don't)\s+(share|give|tell|send)/g,"official_warning");
+ t=t.replace(/(jangan|tidak boleh)\s+(pernah\s+)?(berikan|bagikan|sebutkan|kirimkan)/g,"official_warning");
+ let score=0,reasons=[];
+ for(const[p,b,m]of RULES)if(p.test(t)&&!reasons.includes(m)){score+=b;reasons.push(m);}
+ const urls=t.match(/https?:\/\/[^\s]+|www\.[^\s]+|\b(?:bit\.ly|tinyurl\.com|t\.co|s\.id|cutt\.ly|rb\.gy)\/[^\s]+/g)||[];
+ for(const u of urls){
+  let host=u.replace(/^https?:\/\//,"").split("/")[0];
+  if(SHORT.includes(host)){score+=18;reasons.push("Shortened link ("+host+") — the real destination is hidden.");}
+  const official=OFFICIAL.some(d=>host===d||host.endsWith("."+d));
+  if(!official)for(const brand of BRANDS)if(host.replace(/-/g,"").includes(brand)){score+=28;reasons.push("The name '"+brand+"' on an unofficial domain ("+host+") — a fake official site.");break;}
+ }
+ score=Math.min(score,100);
+ const level=score>=50?"DANGER — very similar to a scam. Do not click, do not transfer.":
+  score>=25?"CAUTION — danger signs found. Check through official channels first.":
+  score>0?"BE CAREFUL — a few suspicious signs.":"No known danger signs found. Stay alert; this tool is not perfect.";
+ const r=document.getElementById('result');r.style.display='block';
+ document.getElementById('score').textContent="Risk score: "+score+"/100";
+ document.getElementById('score').style.color=score>=50?"#ff5c5c":score>=25?"#f5b301":"#4ade80";
+ document.getElementById('level').textContent=level;
+ document.getElementById('reasons').innerHTML=reasons.map(a=>"<li>"+a+"</li>").join("");
+}
+</script></body></html>
